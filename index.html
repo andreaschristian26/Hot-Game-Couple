@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Malam Berdua</title>
+<meta name="claude:search" content="Permainan kartu online untuk pasangan suami istri dalam bahasa Indonesia. Tarik kartu pertanyaan, tantangan, dan kegiatan berdua di 5 level, dari obrolan ringan sampai sangat intim. Ada dadu misteri, pengukur suhu, kartu wild, pilihan rahasia, dan kartu buatan sendiri. Mirip game kartu couple atau truth or dare untuk pasangan.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=DM+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one night-time column; the accent colour climbs from mint to ember as the levels heat up. Single dark look by choice. */
+:root{
+  --bg:#140d16; --surface:#1e1422; --surface2:#2a1c2f; --line:#3d2b43;
+  --fg:#f6edf1; --muted:#bba8b6;
+  --lv:#7fc8b8; --lv-ink:#0f1f1b;
+  --display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --body:'DM Sans','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{
+  background-color:var(--bg);
+  background-image:radial-gradient(120% 55% at 50% -8%, color-mix(in srgb,var(--lv) 20%, transparent), transparent 62%);
+  background-repeat:no-repeat;
+  color:var(--fg);font:16px/1.5 var(--body);
+  padding-block:10px 28px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1,h2{font-family:var(--display);margin:0;line-height:1.1;text-wrap:balance}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+
+.btn{font:600 1rem var(--body);min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--fg);cursor:pointer}
+.btn.primary{background:var(--lv);color:var(--lv-ink);border-color:transparent}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:focus-visible,.chip:focus-visible,.strip div:focus-visible,.opt:focus-visible,.front:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--lv);outline-offset:2px}
+.chip{font:600 .85rem var(--body);min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.chip.stop{border-color:#8f3b4d;color:#ffd9e0}
+
+/* setup */
+.intro h1{font-size:clamp(2.2rem,9vw,3rem);font-weight:700;letter-spacing:-.02em;padding-top:12px}
+.intro p{color:var(--muted);margin-top:10px;max-width:46ch}
+.levels{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.levels li{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.levels .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 1rem var(--display);background:var(--c);color:#17090f}
+.levels b{display:block;font-family:var(--display);font-weight:700}
+.levels span{color:var(--muted);font-size:.9rem}
+.panel{border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--muted)}
+.field input,.field select,.field textarea{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem;color:var(--fg);width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:.92rem;color:var(--fg)}
+.check input{margin-top:4px;width:18px;height:18px;accent-color:var(--lv);flex:none}
+.rules{margin:0;padding-left:1.1rem;color:var(--muted);font-size:.92rem;display:grid;gap:4px}
+.err{color:#ffb4c0;font-size:.9rem;min-height:1.2em}
+
+/* game */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--bg);padding-block:6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lvname{font:700 1.05rem var(--display);color:var(--lv);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools{display:flex;gap:8px;flex:none}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.strip div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:.7rem;min-width:0}
+.strip div b{font:700 1.15rem var(--display);color:var(--c)}
+.strip div.cur{border-color:var(--c);color:var(--fg);background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.strip div.lock{opacity:.45}
+.strip div.lock.ready{opacity:1;border-style:dashed;border-color:var(--c);color:var(--fg)}
+.heat{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:.85rem;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,color-mix(in srgb,var(--lv) 45%,var(--bg)),var(--lv));transition:width .5s}
+.turn{font:600 1.1rem var(--display)}
+.turn small{display:block;font:400 .85rem var(--body);color:var(--muted)}
+
+.stage{perspective:1400px}
+.card{position:relative;height:clamp(340px,52dvh,470px);transform-style:preserve-3d;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
+.card.open{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:20px;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--line)}
+.front{
+  width:100%;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:24px;
+  background:repeating-radial-gradient(circle at 50% 50%,transparent 0 20px,color-mix(in srgb,var(--lv) 26%,transparent) 20px 21px),linear-gradient(160deg,var(--surface2),var(--surface));
+}
+.card.open .front{pointer-events:none}
+.card:not(.open) .back{pointer-events:none}
+.front .n{font:500 .95rem var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--lv)}
+.front .t{font:700 2.1rem/1.05 var(--display)}
+.front .d{color:var(--muted);max-width:26ch}
+.front .hint{margin-top:14px;font-size:.9rem;padding:8px 16px;border-radius:99px;background:var(--lv);color:var(--lv-ink);font-weight:600}
+.back{transform:rotateY(180deg);background:var(--surface);border-top:3px solid var(--lv);padding:18px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.ctype{align-self:flex-start;font:600 .78rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--lv-ink);background:var(--lv);padding:4px 10px;border-radius:99px}
+.ctext{font:600 clamp(1.2rem,5vw,1.55rem)/1.3 var(--display);margin-block:auto;text-wrap:pretty}
+.cextra{display:flex;flex-direction:column;gap:10px}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;background:var(--bg)}
+.t-out{font:700 1.4rem var(--display);font-variant-numeric:tabular-nums}
+.timer.done .t-out{color:var(--lv)}
+.note{color:var(--muted);font-size:.92rem}
+.opts{display:grid;gap:8px}
+.opt{min-height:48px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer;font-weight:500}
+.opt:hover{border-color:var(--lv)}
+.reveal{display:grid;gap:8px}
+.reveal div{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.reveal span{color:var(--muted)}
+
+.actions{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.actions2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(10,6,12,.88);display:grid;place-items:center;
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));overflow-y:auto}
+.sheet{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;max-height:100%;overflow-y:auto}
+.sheet h2{font-size:1.5rem}
+.sheet .sub{color:var(--muted)}
+.btnrow{display:flex;flex-direction:column;gap:8px}
+.dice{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.dice div{min-height:84px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px;font:600 1rem/1.2 var(--display);word-break:break-word}
+.dice div small{font:500 .68rem var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.dres{font:600 1.15rem/1.35 var(--display);min-height:3em}
+.clist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.clist li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.92rem}
+.clist li small{display:block;color:var(--muted)}
+.clist button{border:0;background:none;color:#ffb4c0;cursor:pointer;font-weight:600;min-height:36px}
+.cover{position:fixed;inset:0;z-index:100;background:#0b0710;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#6b5a68;font-size:.9rem;padding:24px;text-align:center}
+.cover form{display:flex;gap:8px}
+.cover input{width:120px;text-align:center;letter-spacing:.4em;background:#150e19;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:1.1rem;color:var(--fg)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:200;background:var(--fg);color:#1a0f1c;padding:10px 16px;border-radius:12px;font-weight:600;font-size:.92rem;max-width:calc(100% - 32px);text-align:center}
+@media (prefers-reduced-motion:reduce){.card,.bar i{transition:none}}
+body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+</style>
+
+</head>
+<body>
+<div class="app" id="setup">
+  <div class="intro">
+    <h1>Malam Berdua</h1>
+    <p>Permainan kartu untuk pasutri. Lima level, dari obrolan ringan sampai sangat intim. Tarik kartu bergantian, naik level hanya kalau kalian berdua setuju.</p>
+  </div>
+  <ul class="levels">
+    <li style="--c:#7fc8b8"><span class="dot">1</span><div><b>Ice Breaker</b><span>Receh, lucu, pemanasan</span></div></li>
+    <li style="--c:#e3bd7d"><span class="dot">2</span><div><b>Dari Hati</b><span>Obrolan dalam dan jujur</span></div></li>
+    <li style="--c:#f08fa6"><span class="dot">3</span><div><b>Flirty</b><span>Menggoda, sentuhan, mulai panas</span></div></li>
+    <li style="--c:#dd5f7e"><span class="dot">4</span><div><b>Sensual</b><span>Panas, buka-bukaan, dirty talk</span></div></li>
+    <li style="--c:#ff6a3d"><span class="dot">5</span><div><b>Hot</b><span>Telanjang, terus terang, tanpa sensor</span></div></li>
+  </ul>
+  <div class="panel">
+    <div class="row2">
+      <label class="field">Nama pemain 1<input id="n1" maxlength="20" placeholder="Misal: Andre" autocomplete="off"></label>
+      <label class="field">Nama pemain 2<input id="n2" maxlength="20" placeholder="Misal: Sari" autocomplete="off"></label>
+    </div>
+    <label class="field">PIN 4 angka untuk tombol Sembunyi (opsional)<input id="pin" inputmode="numeric" maxlength="4" placeholder="Kosongkan kalau tidak perlu" autocomplete="off"></label>
+    <ul class="rules">
+      <li>Tombol Jeda selalu ada di kanan atas.</li>
+      <li>Tiap pemain punya 2 skip per level, tanpa perlu alasan.</li>
+      <li>Setiap kartu selesai menaikkan suhu. Suhu penuh membuka level berikutnya.</li>
+    </ul>
+    <label class="check"><input type="checkbox" id="ok"><span>Kami berdua sudah dewasa, bermain atas kemauan sendiri, dan boleh berhenti kapan saja.</span></label>
+    <p class="err" id="serr" role="alert"></p>
+    <button class="btn primary" id="start" disabled>Mulai bermain</button>
+  </div>
+</div>
+
+<div class="app" id="game" hidden>
+  <header class="top">
+    <div class="lvname" id="lvname"></div>
+    <div class="tools">
+      <button class="chip" id="hide">Sembunyi</button>
+      <button class="chip stop" id="pause">Jeda</button>
+    </div>
+  </header>
+  <div class="strip" id="strip" aria-label="Level"></div>
+  <div class="heat"><div class="bar"><i id="heatfill"></i></div><span id="heattxt"></span></div>
+  <button class="btn primary" id="up" hidden>Naik ke level berikutnya</button>
+  <div class="turn" id="turn"></div>
+  <div class="stage">
+    <div class="card" id="card">
+      <button class="face front" id="front">
+        <span class="n" id="fnum"></span>
+        <span class="t" id="fname"></span>
+        <span class="d" id="fdesc"></span>
+        <span class="hint">Ketuk untuk menarik kartu</span>
+      </button>
+      <div class="face back">
+        <span class="ctype" id="ctype"></span>
+        <p class="ctext" id="ctext"></p>
+        <div class="cextra" id="cextra"></div>
+      </div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="skip" disabled>Skip</button>
+    <button class="btn primary" id="done" disabled>Selesai</button>
+  </div>
+  <div class="actions2">
+    <button class="btn" id="opendice">Dadu misteri</button>
+    <button class="btn" id="opencustom">Kartu buatan sendiri</button>
+  </div>
+</div>
+
+<div class="overlay" id="dice-o" hidden>
+  <div class="sheet" role="dialog" aria-label="Dadu misteri">
+    <h2>Dadu misteri</h2>
+    <p class="sub">Lempar dadu, lalu lakukan apa yang keluar. Isi dadu mengikuti level yang sedang dimainkan.</p>
+    <div class="dice">
+      <div><small>Aksi</small><span id="d1">?</span></div>
+      <div><small>Bagian</small><span id="d2">?</span></div>
+      <div><small>Durasi</small><span id="d3">?</span></div>
+    </div>
+    <p class="dres" id="dres"></p>
+    <div id="dtimer"></div>
+    <div class="btnrow">
+      <button class="btn primary" id="roll">Lempar dadu</button>
+      <button class="btn" data-close="dice-o">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="custom-o" hidden>
+  <div class="sheet" role="dialog" aria-label="Kartu buatan sendiri">
+    <h2>Kartu buatan sendiri</h2>
+    <p class="sub">Tulis kartu untuk kalian berdua. Kartu masuk ke dek level yang dipilih dan tersimpan di perangkat ini.</p>
+    <div class="row2">
+      <label class="field">Level<select id="cl"><option value="0">1 · Ice Breaker</option><option value="1">2 · Dari Hati</option><option value="2">3 · Flirty</option><option value="3">4 · Sensual</option><option value="4">5 · Hot</option></select></label>
+      <label class="field">Jenis<select id="ct"><option value="q">Pertanyaan</option><option value="c">Tantangan</option><option value="b">Berdua</option></select></label>
+    </div>
+    <label class="field">Isi kartu<textarea id="cx" rows="3" maxlength="200" placeholder="Tulis pertanyaan atau tantanganmu"></textarea></label>
+    <button class="btn primary" id="cadd">Tambah ke dek</button>
+    <ul class="clist" id="clist"></ul>
+    <button class="btn" data-close="custom-o">Tutup</button>
+  </div>
+</div>
+
+<div class="overlay" id="pause-o" hidden>
+  <div class="sheet" role="dialog" aria-label="Jeda">
+    <h2>Jeda dulu</h2>
+    <p class="sub">Berhenti kapan saja itu hal yang baik. Tidak perlu alasan, tidak perlu minta maaf.</p>
+    <div class="btnrow">
+      <button class="btn primary" data-close="pause-o">Lanjut main</button>
+      <button class="btn" id="endgame">Akhiri permainan</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="lu-o" hidden>
+  <div class="sheet" role="dialog" aria-label="Naik level">
+    <h2 id="lu-title"></h2>
+    <p class="sub" id="lu-text"></p>
+    <div class="row2">
+      <button class="btn" id="lu1"></button>
+      <button class="btn" id="lu2"></button>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="lugo" disabled>Naik level</button>
+      <button class="btn" data-close="lu-o">Tetap di level ini</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="fin-o" hidden>
+  <div class="sheet" role="dialog" aria-label="Tamat">
+    <h2>Semua level selesai</h2>
+    <p class="sub">Terima kasih sudah bermain sampai akhir. Kalian boleh lanjut di level 5, atau mulai lagi dari awal.</p>
+    <div class="btnrow">
+      <button class="btn primary" data-close="fin-o">Lanjut di level 5</button>
+      <button class="btn" id="restart">Mulai dari awal</button>
+    </div>
+  </div>
+</div>
+
+<div class="cover" id="cover" hidden>
+  <p id="chint">Ketuk dua kali untuk membuka</p>
+  <form id="cform" hidden><input id="cpin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN"><button class="btn primary" type="submit">Buka</button></form>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var Q=function(x){return{t:"q",x:x}},C=function(x,s){return{t:"c",x:x,s:s}},B=function(x,s){return{t:"b",x:x,s:s}},R=function(x,o){return{t:"r",x:x,o:o}};
+
+var LV=[
+{n:"Ice Breaker",s:"Ringan",c:"#7fc8b8",k:"#0f1f1b",d:"Receh, lucu, pemanasan.",cards:[
+Q("Apa momen paling kocak yang pernah kita alami bersama?"),
+Q("Kesan pertamamu tentang aku dulu seperti apa? Jujur ya."),
+Q("Kebiasaan kecilku apa yang diam-diam bikin kamu gemas?"),
+Q("Kalau kita liburan sebulan tanpa batas biaya, kita ke mana?"),
+Q("Lagu apa yang selalu mengingatkanmu pada kita?"),
+Q("Makanan apa yang paling kamu ingat dari kencan pertama kita?"),
+C("Tirukan gaya bicaraku selama 30 detik.",30),
+C("Sebutkan 5 hal yang kamu suka dari pasanganmu dalam 20 detik.",20),
+C("Pasang wajah paling lucumu dan biarkan pasanganmu memotretnya."),
+C("Menari bebas tanpa musik selama 30 detik.",30),
+C("Suapi pasanganmu camilan apa pun yang ada di dekat kalian."),
+B("Selfie berdua dengan ekspresi paling konyol."),
+B("Saling bilang \"aku sayang kamu\" dengan 3 gaya berbeda: marah, opera, dan berbisik."),
+B("Suit! Yang kalah memijat bahu pemenang selama 1 menit.",60),
+R("Malam ideal kita biasanya...",["Nonton film","Makan enak di luar","Ngobrol sampai larut"]),
+R("Hari libur favoritku...",["Rebahan di rumah","Jalan-jalan","Kulineran"])
+]},
+{n:"Dari Hati",s:"Hati",c:"#e3bd7d",k:"#2a1d08",d:"Obrolan dalam dan jujur.",cards:[
+Q("Hal apa yang paling membuatmu merasa dicintai olehku?"),
+Q("Ada hal yang pernah kamu pendam dan belum sempat kamu ceritakan?"),
+Q("Momen mana yang membuatmu yakin ingin menikah denganku?"),
+Q("Apa ketakutan terbesarmu dalam pernikahan kita?"),
+Q("Satu kebiasaan kita berdua yang ingin kamu ubah pelan-pelan?"),
+Q("Mimpi apa yang ingin kita wujudkan 5 tahun lagi?"),
+Q("Kapan terakhir kali kamu bangga padaku, dan karena apa?"),
+Q("Apa yang kamu butuhkan dariku saat sedang lelah atau sedih?"),
+C("Tatap mata pasanganmu selama 1 menit tanpa bicara.",60),
+C("Tulis satu kalimat terima kasih untuk pasanganmu, lalu bacakan."),
+C("Ceritakan kenangan favoritmu bersama pasangan dengan sedetail mungkin."),
+C("Minta maaf untuk satu hal kecil yang masih mengganjal, lalu dengarkan balasannya."),
+B("Berpelukan 1 menit penuh sambil mengatur napas bersama.",60),
+B("Gantian menyebut 3 hal yang kamu syukuri dari pernikahan kita."),
+R("Cara paling kusuka untuk disayang...",["Kata-kata manis","Sentuhan dan pelukan","Waktu berkualitas"]),
+R("Saat aku sedang marah, aku butuh...",["Dipeluk dulu","Diberi ruang dulu","Diajak bicara langsung"])
+]},
+{n:"Flirty",s:"Flirty",c:"#f08fa6",k:"#2b0d16",d:"Menggoda, sentuhan, mulai panas.",cards:[
+Q("Bagian dari penampilanku mana yang paling bikin kamu salah tingkah?"),
+Q("Kapan terakhir kamu terpesona padaku, dan aku sedang apa waktu itu?"),
+Q("Pakaianku yang mana yang paling kamu suka, dan kenapa?"),
+Q("Kalau kita baru kenal malam ini, bagaimana caramu merayuku?"),
+Q("Kata-kata dariku yang mana yang paling bikin jantungmu berdebar?"),
+Q("Tempat paling romantis mana yang ingin kamu ajak aku, tapi belum kesampaian?"),
+C("Bisikkan pujian paling manis di telinga pasanganmu."),
+C("Beri satu ciuman di tempat tak terduga (pipi, tangan, kening) dan lihat reaksinya."),
+C("Rayu pasanganmu dengan gombalan terbaikmu. Harus berhasil bikin dia tersenyum."),
+C("Jalan ke arah pasanganmu seperti peragawan di catwalk, akhiri dengan pelukan."),
+C("Duduk berdekatan dan mainkan jarimu di telapak tangan pasangan selama 1 menit.",60),
+B("Dansa pelan berdua selama 1 menit.",60),
+B("Saling mengusap rambut atau wajah dengan pelan sambil tersenyum, 1 menit.",60),
+B("Saling bertukar satu ciuman pelan di sisi leher. Perhatikan reaksinya."),
+R("Suasana malam ini yang kumau...",["Lilin dan musik pelan","Candaan nakal","Diam dan dekat"]),
+R("Hal pertama yang ingin kulakukan kalau kita berduaan...",["Dipeluk lama","Dicium","Dipijat"]),
+Q("Sentuhan seperti apa yang paling membuatmu merinding, dalam arti baik?"),
+Q("Suasana apa yang kamu butuhkan supaya benar-benar rileks bersamaku?"),
+C("Usap pelan lengan, tengkuk, dan rambut pasanganmu selama 2 menit tanpa bicara.",120),
+C("Pejamkan mata dan biarkan pasanganmu menyentuh wajah dan lehermu selama 1 menit.",60),
+B("Saling cium kening, pipi, hidung, lalu bibir, pelan-pelan, selama 1 menit.",60),
+R("Yang paling bikin aku luluh...",["Bisikan di telinga","Sentuhan di leher","Tatapan lama"])
+]},
+{n:"Sensual",s:"Sensual",c:"#dd5f7e",k:"#2d0b16",d:"Panas, buka-bukaan, dirty talk.",cards:[
+Q("Bagian tubuhku mana yang paling bikin kamu tidak tahan untuk menyentuhnya?"),
+Q("Ceritakan kapan kamu paling terangsang olehku, dan apa yang saat itu ingin kamu lakukan."),
+Q("Lingerie atau pakaian dalam seperti apa yang ingin kamu lihat padaku?"),
+Q("Di mana tempat paling menantang yang pernah kamu bayangkan untuk bercumbu denganku?"),
+Q("Bagian tubuhmu mana yang paling sensitif kalau dicium, dan bagaimana caranya?"),
+Q("Kata-kata nakal apa yang ingin kamu dengar dariku?"),
+C("Berdiri di depan pasanganmu dan lepaskan pakaian luarmu perlahan, satu per satu, seperti striptis.",90),
+C("Ciumi leher, telinga, dan tulang selangka pasanganmu selama 2 menit sambil tanganmu menjelajah di atas pakaian.",120),
+C("Foto dirimu dengan pakaian dalam atau pakaian tipis yang menggoda, lalu tunjukkan ke pasanganmu. Foto itu hanya untuk kalian berdua."),
+C("Pijat pasanganmu pakai minyak atau lotion di punggung, pinggang, dan paha selama 3 menit.",180),
+C("Duduk berhadapan di pangkuan pasanganmu, cium dia, lalu bisikkan apa yang ingin kamu lakukan padanya."),
+C("Saat pasanganmu memejamkan mata, jilat atau gigit pelan telinga dan lehernya. Dia hanya boleh bilang \"lagi\" atau \"cukup\"."),
+B("Ciuman basah selama 2 menit sambil saling menjelajah tubuh di atas pakaian.",120),
+B("Saling melepas pakaian atas satu sama lain, pelan-pelan, sambil tetap berpandangan."),
+B("Mandi berdua atau saling menyabuni, lalu saling mengeringkan dengan handuk."),
+R("Pemanasan favoritku sebelum bercumbu...",["Ciuman lama","Pijatan pelan","Mandi bersama"]),
+R("Godaan yang paling bikin aku tidak tahan...",["Pesan nakal lewat HP","Dipandangi dari seberang ruangan","Disentuh tiba-tiba dari belakang"])
+]},
+{n:"Hot",s:"Hot",c:"#ff6a3d",k:"#2b0e05",d:"Telanjang, terus terang, tanpa sensor.",cards:[
+Q("Fantasi paling liar apa yang pernah kamu bayangkan tentang kita? Ceritakan sedetail mungkin."),
+Q("Bagian tubuhku mana yang paling ingin kamu cium, jilat, atau remas malam ini?"),
+Q("Posisi favoritmu apa, dan kenapa itu yang paling bikin kamu keenakan?"),
+Q("Apa yang paling cepat membuatmu klimaks, dan bagaimana aku bisa melakukannya lebih baik?"),
+Q("Kalimat kotor apa yang ingin kamu dengar dariku saat kita bercinta?"),
+Q("Mainan atau alat apa yang ingin kamu coba bersamaku?"),
+Q("Peran atau skenario apa yang ingin kamu mainkan denganku?"),
+C("Berpose nakal untuk pasanganmu selama 1 menit. Pasanganmu yang mengarahkan posenya.",60),
+C("Foto setengah telanjang atau telanjang dengan pose menggoda, lalu perlihatkan ke pasanganmu. Foto itu hanya untuk kalian berdua, hapus kalau salah satu tidak nyaman."),
+C("Lepaskan semua pakaianmu perlahan di depan pasanganmu. Dia hanya boleh melihat sampai kamu selesai.",120),
+C("Pasanganmu menutup matamu dengan kain, lalu menyentuh dan mencium seluruh tubuhmu sesukanya selama 3 menit.",180),
+C("Rangsang pasanganmu dengan mulut dan tangan selama 3 menit.",180),
+C("Kuasai pasanganmu: kamu memimpin penuh selama 5 menit, dia hanya menuruti dan menikmati.",300),
+C("Bisikkan dengan kata-kata kotor apa yang akan kamu lakukan pada tubuh pasanganmu sebentar lagi."),
+C("Biarkan pasanganmu memilih satu posisi yang akan kalian coba malam ini."),
+B("Bercumbu tanpa pakaian selama 5 menit: cium, jilat, belai, remas. Boleh langsung lanjut bercinta kalau kalian mau.",300),
+B("Saling memuaskan dengan tangan atau mulut secara bergantian, 3 menit tiap orang.",180),
+B("Pilih satu fantasi dari obrolan tadi dan wujudkan malam ini."),
+B("Bercinta di tempat selain kasur: sofa, meja, kamar mandi, atau dekat dinding."),
+B("Berdiri di depan cermin dan bercumbu tanpa pakaian sambil memperhatikan satu sama lain."),
+R("Malam ini aku ingin...",["Dimanja dan dipuaskan","Memuaskanmu sampai kamu lemas","Saling liar tanpa aturan"]),
+R("Aku paling ingin disentuh di...",["Leher dan dada","Pinggang dan bokong","Paha bagian dalam"])
+]}
+];
+
+var WILD=[
+{t:"w",x:"Hak istimewa: minta satu hal kecil dari pasanganmu sekarang. Dia boleh menolak dengan sopan."},
+{t:"w",x:"Giliran ganda: setelah kartu ini selesai, kamu menarik satu kartu lagi.",again:true},
+{t:"w",x:"Bonus bisikan: bisikkan satu rahasia kecil ke telinga pasanganmu. Suhu naik dua kali lipat.",bonus:2},
+{t:"w",x:"Hadiah kecil: pasanganmu memberimu satu kecupan di tempat yang kamu pilih."}
+];
+
+var DICE={
+soft:{a:["Usap","Cium","Pijat","Belai","Kecup","Tiup lembut"],b:["tangan","bahu","pipi","kening","rambut","telinga"]},
+sens:{a:["Cium","Pijat","Belai pelan","Kecup","Tiup","Bisikkan sesuatu di"],b:["leher","punggung","telinga","bahu","pinggang","pergelangan tangan"]},
+warm:{a:["Cium","Jilat","Gigit pelan","Pijat pakai minyak","Remas pelan","Hembuskan napas di"],b:["leher","dada","pinggang","paha","punggung bawah","telinga"]},
+hot:{a:["Cium","Jilat","Isap pelan","Gigit pelan","Remas","Belai"],b:["leher","dada","perut bagian bawah","paha bagian dalam","bokong","punggung bawah"]}
+};
+var DUR=[30,60,90,120];
+var TYPE={q:"Pertanyaan",c:"Tantangan",b:"Berdua",r:"Pilihan rahasia",w:"Wild"};
+var KEY="malamberdua.kartu";
+
+var S={names:["Pasangan 1","Pasangan 2"],turn:0,level:0,unlocked:0,done:[0,0,0,0,0],prompted:[0,0,0,0,0],
+  skips:[[2,2,2,2,2],[2,2,2,2,2]],decks:[],sinceWild:0,cur:null,revealed:false,busy:false,pin:"",custom:[]};
+var killTimer=null,killDice=null,tt=null,lastTap=0;
+
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function fmt(s){var m=Math.floor(s/60),r=s%60;return m+":"+(r<10?"0":"")+r}
+function lab(s){if(s<60)return s+" detik";if(s%60===0)return (s/60)+" menit";return String(s/60).replace(".",",")+" menit"}
+function toast(m){var t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(function(){t.hidden=true},2600)}
+function load(){try{var a=JSON.parse(localStorage.getItem(KEY)||"[]");return a.filter(function(c){return c&&typeof c.x==="string"&&c.l>=0&&c.l<=4&&["q","c","b"].indexOf(c.t)>-1})}catch(e){return[]}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S.custom))}catch(e){}}
+
+/* timer */
+function makeTimer(host,secs){
+  var wrap=document.createElement("div");wrap.className="timer";
+  var out=document.createElement("div");out.className="t-out";out.textContent=fmt(secs);
+  var btn=document.createElement("button");btn.className="btn";btn.textContent="Mulai timer";
+  var left=secs,iv=null;
+  btn.onclick=function(){
+    if(iv){clearInterval(iv);iv=null;btn.textContent="Lanjut timer";return}
+    if(left<=0||left===secs){left=left<=0?secs:left;}
+    wrap.classList.remove("done");out.textContent=fmt(left);btn.textContent="Jeda timer";
+    iv=setInterval(function(){
+      left--;out.textContent=fmt(Math.max(left,0));
+      if(left<=0){clearInterval(iv);iv=null;out.textContent="Waktu habis";btn.textContent="Ulangi";left=secs;wrap.classList.add("done");try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}}
+    },1000);
+  };
+  wrap.appendChild(out);wrap.appendChild(btn);host.appendChild(wrap);
+  return function(){if(iv)clearInterval(iv)};
+}
+
+/* decks */
+function pool(l){return LV[l].cards.concat(S.custom.filter(function(c){return c.l===l}).map(function(c){return{t:c.t,x:c.x}}))}
+function nextCard(l){if(!S.decks[l]||!S.decks[l].length)S.decks[l]=shuffle(pool(l));return S.decks[l].pop()}
+
+/* render */
+function render(){
+  var L=LV[S.level],r=document.documentElement.style;
+  r.setProperty("--lv",L.c);r.setProperty("--lv-ink",L.k);
+  $("lvname").textContent="Level "+(S.level+1)+" · "+L.n;
+  var kids=$("strip").children;
+  for(var i=0;i<kids.length;i++){
+    var b=kids[i];b.className="";
+    if(i===S.level)b.classList.add("cur");
+    if(i>S.unlocked)b.classList.add("lock");
+    b.setAttribute("aria-current",i===S.level?"true":"false");
+  }
+  var d=Math.min(S.done[S.level],10);
+  $("heatfill").style.width=(d*10)+"%";$("heattxt").textContent="Suhu "+d+" dari 10";
+  $("turn").textContent="Giliran "+S.names[S.turn];
+  $("up").hidden=!(S.done[S.level]>=10&&S.level===S.unlocked&&S.level<4&&!S.cur&&!S.busy);
+  $("fnum").textContent="Level "+(S.level+1);$("fname").textContent=L.n;$("fdesc").textContent=L.d;
+  var left=S.skips[S.turn][S.level];
+  $("skip").textContent=(S.cur&&S.cur.t==="w")?"Skip (gratis)":"Skip ("+left+")";
+  $("skip").disabled=!S.cur||S.busy||(left<=0&&S.cur.t!=="w");
+  $("done").disabled=!S.cur||S.busy||(S.cur.t==="r"&&!S.revealed);
+}
+
+function buildStrip(){
+  var s=$("strip");s.replaceChildren();
+  LV.forEach(function(L,i){
+    var b=document.createElement("div");b.style.setProperty("--c",L.c);
+    var n=document.createElement("b");n.textContent=String(i+1);
+    var t=document.createElement("span");t.textContent=L.s;
+    b.appendChild(n);b.appendChild(t);s.appendChild(b);
+  });
+}
+
+/* card flow */
+function showCard(c){
+  if(killTimer){killTimer();killTimer=null}
+  S.cur=c;S.revealed=false;
+  $("ctype").textContent=TYPE[c.t];$("ctext").textContent=c.x;$("cextra").replaceChildren();
+  if(c.s)killTimer=makeTimer($("cextra"),c.s);
+  if(c.t==="r")secret(c);
+  $("card").classList.add("open");render();
+}
+function draw(){
+  if(S.cur||S.busy)return;
+  S.sinceWild++;var c;
+  if(S.sinceWild>=6){S.sinceWild=0;if(!S.wdeck||!S.wdeck.length)S.wdeck=shuffle(WILD);c=S.wdeck.pop()}else c=nextCard(S.level);
+  showCard(c);
+}
+function closeCard(){
+  if(killTimer){killTimer();killTimer=null}
+  S.cur=null;S.revealed=false;$("card").classList.remove("open");
+}
+function finish(fn){
+  closeCard();S.busy=true;render();
+  setTimeout(function(){fn();S.busy=false;render()},480);
+}
+function secret(c){
+  var host=$("cextra"),first=S.turn,second=1-S.turn,picks=[];
+  function say(t){var p=document.createElement("p");p.className="note";p.textContent=t;host.appendChild(p)}
+  function ask(who){
+    host.replaceChildren();say(S.names[who]+", pilih diam-diam. Jangan sampai terlihat.");
+    var g=document.createElement("div");g.className="opts";
+    c.o.forEach(function(o){
+      var b=document.createElement("button");b.className="opt";b.textContent=o;
+      b.onclick=function(){picks[who]=o;if(who===first)pass();else reveal()};
+      g.appendChild(b);
+    });
+    host.appendChild(g);
+  }
+  function pass(){
+    host.replaceChildren();say("Oper HP ke "+S.names[second]+".");
+    var b=document.createElement("button");b.className="btn primary";b.textContent="Saya "+S.names[second]+", siap";
+    b.onclick=function(){ask(second)};host.appendChild(b);
+  }
+  function reveal(){
+    host.replaceChildren();
+    var g=document.createElement("div");g.className="reveal";
+    [first,second].forEach(function(w){
+      var d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("b");
+      a.textContent=S.names[w];b.textContent=picks[w];d.appendChild(a);d.appendChild(b);g.appendChild(d);
+    });
+    host.appendChild(g);
+    say(picks[first]===picks[second]?"Pilihan kalian sama. Ceritakan alasannya.":"Pilihan kalian berbeda. Seru untuk dibahas.");
+    S.revealed=true;render();
+  }
+  ask(first);
+}
+
+/* level up */
+var okFlags=[false,false];
+function syncLu(){
+  $("lu1").textContent=S.names[0]+(okFlags[0]?" setuju ✓":" setuju?");
+  $("lu2").textContent=S.names[1]+(okFlags[1]?" setuju ✓":" setuju?");
+  $("lu1").classList.toggle("primary",okFlags[0]);$("lu2").classList.toggle("primary",okFlags[1]);
+  $("lugo").disabled=!(okFlags[0]&&okFlags[1]);
+}
+function openLevelUp(){
+  var nx=S.level+1,L=LV[nx];okFlags=[false,false];
+  $("lu-title").textContent="Level "+(S.level+1)+" selesai";
+  $("lu-text").textContent="Lanjut ke Level "+(nx+1)+" · "+L.n+"? "+(nx===3?"Mulai level ini ada buka pakaian dan foto sensual. ":nx===4?"Level ini sepenuhnya dewasa dan eksplisit, termasuk telanjang dan foto pribadi. ":"")+"Kalian berdua harus setuju. Skip dan Jeda tetap bisa dipakai kapan saja.";
+  syncLu();$("lu-o").hidden=false;
+}
+function check(){
+  if(S.done[S.level]>=10&&S.level===S.unlocked&&!S.prompted[S.level]){
+    S.prompted[S.level]=1;
+    if(S.level<4)openLevelUp();else $("fin-o").hidden=false;
+  }
+}
+
+/* dice */
+function openDice(){
+  if(killDice){killDice();killDice=null}
+  $("dtimer").replaceChildren();$("dres").textContent="";
+  $("d1").textContent=$("d2").textContent=$("d3").textContent="?";
+  $("dice-o").hidden=false;
+}
+function roll(){
+  var t=S.level<2?DICE.soft:S.level===2?DICE.sens:S.level===3?DICE.warm:DICE.hot,n=0;
+  if(killDice){killDice();killDice=null}
+  $("dtimer").replaceChildren();$("roll").disabled=true;
+  var a,b,d;
+  var iv=setInterval(function(){
+    a=rnd(t.a);b=rnd(t.b);d=rnd(DUR);
+    $("d1").textContent=a;$("d2").textContent=b;$("d3").textContent=lab(d);n++;
+    if(n>=10){
+      clearInterval(iv);$("roll").disabled=false;
+      $("dres").textContent=a+" "+b+" pasanganmu selama "+lab(d)+".";
+      killDice=makeTimer($("dtimer"),d);
+    }
+  },70);
+}
+
+/* custom cards */
+function renderCustom(){
+  var ul=$("clist");ul.replaceChildren();
+  S.custom.forEach(function(c,i){
+    var li=document.createElement("li"),w=document.createElement("div");
+    var tx=document.createElement("span");tx.textContent=c.x;
+    var sm=document.createElement("small");sm.textContent="Level "+(c.l+1)+" · "+TYPE[c.t];
+    w.appendChild(tx);w.appendChild(sm);
+    var del=document.createElement("button");del.textContent="Hapus";
+    del.onclick=function(){S.custom.splice(i,1);S.decks[c.l]=null;save();renderCustom()};
+    li.appendChild(w);li.appendChild(del);ul.appendChild(li);
+  });
+}
+
+/* cover + pin */
+function openCover(){
+  $("cover").hidden=false;$("cpin").value="";
+  $("cform").hidden=!S.pin;
+  $("chint").textContent=S.pin?"Masukkan PIN untuk membuka":"Ketuk dua kali untuk membuka";
+  if(S.pin)setTimeout(function(){$("cpin").focus()},50);
+}
+$("cover").addEventListener("pointerup",function(e){
+  if(S.pin)return;
+  var now=Date.now();
+  if(now-lastTap<420){$("cover").hidden=true;lastTap=0}else lastTap=now;
+});
+$("cform").addEventListener("submit",function(e){
+  e.preventDefault();
+  if($("cpin").value===S.pin){$("cover").hidden=true}else{$("cpin").value="";toast("PIN salah")}
+});
+
+/* wiring */
+$("ok").onchange=function(){$("start").disabled=!$("ok").checked};
+$("start").onclick=function(){
+  var pin=$("pin").value.replace(/\D/g,"");
+  if(pin&&pin.length!==4){$("serr").textContent="PIN harus 4 angka, atau kosongkan.";return}
+  S.names=[($("n1").value.trim()||"Pasangan 1").slice(0,20),($("n2").value.trim()||"Pasangan 2").slice(0,20)];
+  S.pin=pin;S.turn=Math.floor(Math.random()*2);S.custom=load();
+  $("setup").hidden=true;$("game").hidden=false;buildStrip();render();window.scrollTo(0,0);
+};
+$("front").onclick=draw;
+$("done").onclick=function(){
+  if(!S.cur||$("done").disabled)return;
+  var c=S.cur;S.done[S.level]+=c.bonus||1;
+  finish(function(){if(!c.again)S.turn=1-S.turn;check()});
+};
+$("skip").onclick=function(){
+  if(!S.cur||S.busy)return;
+  var c=S.cur;
+  if(c.t!=="w"){
+    if(S.skips[S.turn][S.level]<=0){toast("Jatah skip habis di level ini");return}
+    S.skips[S.turn][S.level]--;
+  }
+  finish(function(){S.turn=1-S.turn});
+};
+$("pause").onclick=function(){$("pause-o").hidden=false};
+$("up").onclick=openLevelUp;
+$("endgame").onclick=function(){location.reload()};
+$("restart").onclick=function(){location.reload()};
+$("hide").onclick=openCover;
+$("opendice").onclick=openDice;$("roll").onclick=roll;
+$("opencustom").onclick=function(){renderCustom();$("custom-o").hidden=false};
+$("cadd").onclick=function(){
+  var x=$("cx").value.trim();
+  if(x.length<4){toast("Tulis isi kartunya dulu");return}
+  var c={l:Number($("cl").value),t:$("ct").value,x:x.slice(0,200)};
+  S.custom.push(c);
+  if(S.decks[c.l]){S.decks[c.l].splice(Math.floor(Math.random()*(S.decks[c.l].length+1)),0,{t:c.t,x:c.x})}
+  save();$("cx").value="";renderCustom();toast("Kartu ditambahkan ke level "+(c.l+1));
+};
+$("lu1").onclick=function(){okFlags[0]=!okFlags[0];syncLu()};
+$("lu2").onclick=function(){okFlags[1]=!okFlags[1];syncLu()};
+$("lugo").onclick=function(){S.unlocked=S.level+1;S.level=S.unlocked;$("lu-o").hidden=true;render()};
+document.querySelectorAll("[data-close]").forEach(function(b){
+  b.onclick=function(){
+    $(b.getAttribute("data-close")).hidden=true;
+    if(b.getAttribute("data-close")==="dice-o"&&killDice){killDice();killDice=null}
+  };
+});
+})();
+</script>
+
+</body>
+</html>
